@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
   bancolombia_numero VARCHAR(30) NULL,
   bancolombia_titular VARCHAR(120) NULL,
   mostrar_datos_pago_publico TINYINT(1) NOT NULL DEFAULT 0,
+  mostrar_temporadas_publico TINYINT(1) NOT NULL DEFAULT 0,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 

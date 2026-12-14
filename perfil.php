@@ -19,13 +19,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $bancolombiaNumero = trim($_POST['bancolombia_numero'] ?? '');
     $bancolombiaTitular = trim($_POST['bancolombia_titular'] ?? '');
     $mostrarDatosPagoPublico = isset($_POST['mostrar_datos_pago_publico']) ? 1 : 0;
+    $mostrarTemporadasPublico = isset($_POST['mostrar_temporadas_publico']) ? 1 : 0;
 
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $error = 'Escribe un correo electrónico válido.';
     } else {
         $stmt = $pdo->prepare(
             'UPDATE users
-             SET email = ?, whatsapp = ?, nequi_numero = ?, bancolombia_tipo_cuenta = ?, bancolombia_numero = ?, bancolombia_titular = ?, mostrar_datos_pago_publico = ?
+             SET email = ?, whatsapp = ?, nequi_numero = ?, bancolombia_tipo_cuenta = ?, bancolombia_numero = ?, bancolombia_titular = ?, mostrar_datos_pago_publico = ?, mostrar_temporadas_publico = ?
              WHERE id = ?'
         );
         $stmt->execute([
@@ -36,6 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $bancolombiaNumero ?: null,
             $bancolombiaTitular ?: null,
             $mostrarDatosPagoPublico,
+            $mostrarTemporadasPublico,
             current_user_id(),
         ]);
         $usuario = array_merge($usuario, [
@@ -46,6 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'bancolombia_numero' => $bancolombiaNumero,
             'bancolombia_titular' => $bancolombiaTitular,
             'mostrar_datos_pago_publico' => $mostrarDatosPagoPublico,
+            'mostrar_temporadas_publico' => $mostrarTemporadasPublico,
         ]);
         $guardado = true;
     }
@@ -77,6 +80,19 @@ require __DIR__ . '/includes/header.php';
   <label>WhatsApp de contacto (se muestra a tus clientes en la página de cada alojamiento)
     <input type="text" name="whatsapp" value="<?= e($usuario['whatsapp'] ?? '') ?>" placeholder="300 000 0000">
   </label>
+
+  <hr style="border:none; border-top:1px solid var(--border); margin:0;">
+  <span style="font-size:13px; color:var(--text-muted); font-weight:600;">
+    Precios de temporada
+  </span>
+
+  <label class="ne-checkbox" style="display:flex; align-items:center; gap:8px;">
+    <input type="checkbox" name="mostrar_temporadas_publico" <?= !empty($usuario['mostrar_temporadas_publico']) ? 'checked' : '' ?>>
+    Mostrar los precios de temporada en la página pública de mis alojamientos
+  </label>
+  <p style="font-size:12px; color:var(--text-muted); margin:0;">
+    Desactivada: los huéspedes solo ven el precio entre semana y el de fin de semana. Las temporadas que configures se siguen aplicando al calcular el total cuando eligen sus fechas.
+  </p>
 
   <hr style="border:none; border-top:1px solid var(--border); margin:0;">
   <span style="font-size:13px; color:var(--text-muted); font-weight:600;">

@@ -662,3 +662,6 @@ input:focus, select:focus, textarea:focus {
   .ne-galeria { grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .ne-galeria img { aspect-ratio: 1; }
 }
+
+.ne-confirm-estado { margin: 4px 0 12px; }
+.ne-confirm-estado span { display: inline-block; padding: 4px 12px; border-radius: 999px; background: #FFF4D6; color: #8A5A00; font-size: 13px; font-weight: 700; }

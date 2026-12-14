@@ -268,14 +268,14 @@ if ($apartamento['cocinas'] !== null) $metaPartes[] = $apartamento['cocinas'] . 
           <?php if ($apartamento['precio_fin_semana'] !== null && (float) $apartamento['precio_fin_semana'] > 0): ?>
             <div><dt>Fin de semana <small>(noches de <?= e(texto_noches_fin_de_semana()) ?>)</small></dt><dd><?= formatCOP($apartamento['precio_fin_semana']) ?></dd></div>
           <?php endif; ?>
-          <?php foreach (array_slice($temporadasVigentes, 0, 3) as $t): ?>
+          <?php foreach (mostrar_temporadas_publico($propietarioUsuario ?: []) ? array_slice($temporadasVigentes, 0, 3) : [] as $t): ?>
             <div><dt><?= e($t['nombre'] ?: 'Temporada') ?> <small>(<?= e(date('d/m', strtotime($t['fecha_inicio']))) ?> – <?= e(date('d/m/Y', strtotime($t['fecha_fin']))) ?>)</small></dt><dd><?= formatCOP($t['precio_noche']) ?></dd></div>
           <?php endforeach; ?>
           <?php if ($apartamento['personas_incluidas'] !== null && (float) ($apartamento['precio_persona_adicional'] ?? 0) > 0): ?>
             <div><dt>Incluye <?= (int) $apartamento['personas_incluidas'] ?> persona<?= (int) $apartamento['personas_incluidas'] === 1 ? '' : 's' ?>; cada adicional</dt><dd>+<?= formatCOP($apartamento['precio_persona_adicional']) ?></dd></div>
           <?php endif; ?>
         </dl>
-        <p class="ne-tarifas-nota">Valores por noche.</p>
+        <p class="ne-tarifas-nota">Valores por noche.<?= mostrar_temporadas_publico($propietarioUsuario ?: []) ? '' : ' El total exacto se calcula al elegir tus fechas.' ?></p>
       </div>
       <?php endif; ?>
 
@@ -392,7 +392,7 @@ if ($apartamento['cocinas'] !== null) $metaPartes[] = $apartamento['cocinas'] . 
         </div>
       <?php endif; ?>
       <a href="#reservar" class="btn btn-primary btn-block">Reservar ahora</a>
-      <p style="font-size:12px; color:var(--text-secondary); text-align:center;">No se te cobrará todavía</p>
+      <p style="font-size:12px; color:var(--text-secondary); text-align:center;">Tu reserva queda pendiente hasta que la confirmemos. No se te cobrará todavía.</p>
       <?php if (!empty($datosPago['whatsapp'])): ?>
         <a
           href="<?= e(whatsapp_link($datosPago['whatsapp'], 'Hola, tengo una pregunta sobre ' . $apartamento['nombre'])) ?>"

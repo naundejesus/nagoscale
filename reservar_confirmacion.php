@@ -37,7 +37,7 @@ if (!$solicitud) {
     die('Solicitud no encontrada.');
 }
 
-$stmt = $pdo->prepare('SELECT id, username FROM users WHERE id = ?');
+$stmt = $pdo->prepare('SELECT id, username, whatsapp FROM users WHERE id = ?');
 $stmt->execute([$solicitud['user_id']]);
 $propietarioCuenta = $stmt->fetch();
 
@@ -53,16 +53,21 @@ $pageTitle = 'Solicitud enviada';
 <link rel="icon" type="image/png" href="assets/img/favicon.png">
 <link rel="stylesheet" href="assets/css/style.css?v=<?= e(asset_version()) ?>">
 <?php require __DIR__ . '/includes/brand_style.php'; ?>
+<?php if (portada_visual()): ?>
+<link rel="stylesheet" href="assets/css/publico.css?v=<?= e((string) (@filemtime(__DIR__ . '/assets/css/publico.css') ?: time())) ?>">
+<?= estilo_publico() ?>
+<?php endif; ?>
 </head>
-<body class="ne-body">
-<?php require __DIR__ . '/includes/ne_header.php'; ?>
+<body class="ne-body<?= portada_visual() ? ' pub-mixto' : '' ?>">
+<?php if (portada_visual()) { $pubSoloCabecera = true; $pubActual = ''; require __DIR__ . '/includes/pub_header.php'; } else { require __DIR__ . '/includes/ne_header.php'; } ?>
 
 <div class="container">
   <div class="ne-confirm">
     <div class="ne-confirm-icon">✓</div>
     <h1>¡Solicitud enviada!</h1>
+    <p class="ne-confirm-estado"><span>Pendiente de confirmación</span></p>
     <p style="color:var(--text-secondary);">
-      Tu solicitud está pendiente de confirmación. Nos pondremos en contacto contigo pronto para coordinar el pago y confirmar tu reserva.
+      Tu reserva todavía no está confirmada. Revisaremos la disponibilidad y te contactaremos pronto para coordinar el pago; la reserva queda confirmada solo cuando te lo avisemos.
     </p>
 
     <div class="ne-confirm-summary">
@@ -84,9 +89,12 @@ $pageTitle = 'Solicitud enviada';
     </div>
 
     <div class="ne-confirm-actions">
-      <a href="reservar.php?u=<?= (int) $solicitud['user_id'] ?>" class="btn btn-primary">Volver a <?= e(brand_name()) ?></a>
+      <?php if (!empty($propietarioCuenta['whatsapp'])): ?>
+        <a href="<?= e(whatsapp_link($propietarioCuenta['whatsapp'], 'Hola, envié la solicitud ' . $codigo . ' para ' . $solicitud['apartamento_nombre'] . '. Quedo atento a la confirmación.')) ?>" class="btn btn-secondary" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>
+      <?php endif; ?>
+      <a href="<?= portada_visual() ? 'index.php' : 'reservar.php?u=' . (int) $solicitud['user_id'] ?>" class="btn btn-primary">Volver a <?= e(brand_name()) ?></a>
     </div>
   </div>
 </div>
 
-<?php require __DIR__ . '/includes/ne_footer.php'; ?>
+<?php if (portada_visual()): ?><?php require __DIR__ . '/includes/pub_footer.php'; ?></body></html><?php else: ?><?php require __DIR__ . '/includes/ne_footer.php'; ?><?php endif; ?>
