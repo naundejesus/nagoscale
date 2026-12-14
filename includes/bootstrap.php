@@ -24,6 +24,10 @@ if (!is_file(__DIR__ . '/../config.php')) {
     exit('Falta config.php.');
 }
 require_once __DIR__ . '/../config.php';
+// Opciones de portada sin secretos (opcional), para no tocar config.php.
+if (is_file(__DIR__ . '/../config.portada.php')) {
+    require_once __DIR__ . '/../config.portada.php';
+}
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/csrf.php';
 require_once __DIR__ . '/db.php';

@@ -6,6 +6,9 @@ DirectoryIndex index.php
 <Files "config.sample.php">
   Require all denied
 </Files>
+<Files "config.portada.php">
+  Require all denied
+</Files>
 
 Options -Indexes
 
