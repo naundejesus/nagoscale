@@ -6,11 +6,11 @@ Usa el mismo código que el resto; solo cambian estos archivos.
 ## Qué hay aquí
 
 - `config.sample.php`: marca, colores, fin de semana (vie, sáb y dom), administrador único y textos de la portada.
-- `img/portada.jpg`: foto de fondo de la portada (playa con kioscos).
+- `img/portada.jpg`: foto de fondo de la portada (cabaña frente al mar, generada con IA en Replicate). La foto real de la playa está en `fotos/playa-kioscos.jpg`.
 - `img/portada-video.mp4`: video de la playa (34 s, comprimido para web).
 - `img/galeria-*.jpg`: las tres fotos junto al video (habitación, restaurante y pescado frito).
 - `img/cat-*.jpg`: fotos de las tarjetas "Elige tu estadía" (cabaña, apartamento, alojamiento).
-- `img/dest-*.jpg`: fotos de "Qué hacer cerca" (por ahora solo `dest-playas`; las demás muestran un ícono hasta subir su foto).
+- `img/dest-*.jpg`: fotos de "Qué hacer cerca" (playas, islas, manglar y Tolú; generadas con IA en Replicate).
 - `fotos/`: las fotos retocadas, para subirlas a cada cabaña desde el panel.
 
 ## Instalar
