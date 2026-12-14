@@ -1,0 +1,14 @@
+config.php
+.DS_Store
+*.log
+assets/uploads/apartamentos/*
+!assets/uploads/apartamentos/.gitkeep
+!assets/uploads/apartamentos/.htaccess
+
+# Archivos propios de cada instalación (portada y video)
+assets/img/portada.*
+assets/img/portada-video.*
+assets/img/galeria-*
+assets/img/cat-*
+assets/img/dest-*
+config.portada.php
