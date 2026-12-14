@@ -7,7 +7,7 @@ assets/uploads/apartamentos/*
 
 # Archivos propios de cada instalación (portada y video)
 assets/img/portada.*
-assets/img/portada-video.mp4
+assets/img/portada-video.*
 assets/img/galeria-*
 assets/img/cat-*
 assets/img/dest-*

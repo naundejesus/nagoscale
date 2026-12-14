@@ -164,12 +164,18 @@ require __DIR__ . '/includes/pub_header.php';
 <?php endif; ?>
 
 <?php if ($video || $galeria): ?>
+<?php $posterVideo = imagen_sitio('portada-video') ?? $fotoHero; ?>
 <section class="pub-wrap pub-seccion">
-  <div class="pub-vive">
+  <div class="pub-vive<?= $video ? '' : ' pub-vive-sin-video' ?>">
     <div class="pub-vive-txt">
       <p class="pub-vive-etq"><?= pub_icono('sol') ?><?= e(defined('PORTADA_ETIQUETA') ? PORTADA_ETIQUETA : brand_tagline()) ?></p>
       <h2><?= e(portada_video_titulo()) ?></h2>
       <p>Playa de arena clara, kioscos de palma, agua tranquila y la mejor comida de mar. Así te espera <?= e(brand_name()) ?>.</p>
+      <ul class="pub-vive-puntos">
+        <li><?= pub_icono('ola') ?>Mar tranquilo, ideal para niños</li>
+        <li><?= pub_icono('palmera') ?>Kioscos de palma frente a la playa</li>
+        <li><?= pub_icono('sol') ?>Atardeceres sobre el Golfo de Morrosquillo</li>
+      </ul>
       <?php if ($galeria): ?>
         <div class="pub-vive-galeria">
           <?php foreach ($galeria as $foto): ?><img src="<?= e($foto) ?>" alt="" loading="lazy"><?php endforeach; ?>
@@ -177,12 +183,31 @@ require __DIR__ . '/includes/pub_header.php';
       <?php endif; ?>
     </div>
     <?php if ($video): ?>
-      <video class="pub-vive-video" controls playsinline preload="none"<?= $fotoHero ? ' poster="' . e($fotoHero) . '"' : '' ?>>
-        <source src="<?= e($video) ?>" type="video/mp4">
-      </video>
+      <div class="pub-vive-marco">
+        <video class="pub-vive-video" controls muted loop playsinline preload="none" data-auto<?= $posterVideo ? ' poster="' . e($posterVideo) . '"' : '' ?>>
+          <source src="<?= e($video) ?>" type="video/mp4">
+        </video>
+      </div>
     <?php endif; ?>
   </div>
 </section>
+<script>
+(function () {
+  var v = document.querySelector('video[data-auto]');
+  if (!v || !('IntersectionObserver' in window)) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var porScript = false, pausadoPorUsuario = false;
+  v.addEventListener('pause', function () { if (!porScript && !v.ended) pausadoPorUsuario = true; porScript = false; });
+  v.addEventListener('play', function () { pausadoPorUsuario = false; });
+  new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      if (e.isIntersecting) {
+        if (v.paused && !pausadoPorUsuario) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+      } else if (!v.paused) { porScript = true; v.pause(); }
+    });
+  }, { threshold: 0.4 }).observe(v);
+})();
+</script>
 <?php endif; ?>
 
 <?php if ($destinos): ?>
