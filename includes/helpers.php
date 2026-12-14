@@ -298,12 +298,14 @@ function whatsapp_sitio(PDO $pdo): ?string
 
 /**
  * ¿Se muestran en la ficha pública los precios de temporada del dueño?
- * Es una opción de Mi perfil (apagada por defecto). Aunque esté apagada,
- * las temporadas se siguen aplicando al calcular el total de la estadía.
+ * Es una opción de Mi perfil (encendida por defecto; también si la columna
+ * todavía no existe). Aunque esté apagada, las temporadas se siguen
+ * aplicando al calcular el total de la estadía.
  */
 function mostrar_temporadas_publico(array $usuario): bool
 {
-    return !empty($usuario['mostrar_temporadas_publico']);
+    return !array_key_exists('mostrar_temporadas_publico', $usuario)
+        || !empty($usuario['mostrar_temporadas_publico']);
 }
 
 /** Número legible: 3145309370 → 314 530 9370. */
