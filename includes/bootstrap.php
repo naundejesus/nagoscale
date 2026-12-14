@@ -14,6 +14,15 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+if (!is_file(__DIR__ . '/../config.php')) {
+    // Instalación nueva: si se subió el instalador, ir a él.
+    if (is_file(__DIR__ . '/../instalar.php')) {
+        header('Location: instalar.php');
+        exit;
+    }
+    http_response_code(500);
+    exit('Falta config.php.');
+}
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/csrf.php';
