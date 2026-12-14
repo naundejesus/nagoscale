@@ -241,7 +241,7 @@ if ($apartamento['cocinas'] !== null) $metaPartes[] = $apartamento['cocinas'] . 
       <div class="ne-section" id="ne-reviews">
         <h2>Reseñas <?= $resenas ? '(' . count($resenas) . ')' : '' ?></h2>
         <?php if (!$resenas): ?>
-          <p style="color:var(--text-secondary); font-size:14px;">Este apartamento aún no tiene reseñas.</p>
+          <p style="color:var(--text-secondary); font-size:14px;">Este alojamiento aún no tiene reseñas.</p>
         <?php else: ?>
           <?php foreach ($resenas as $r): ?>
             <div class="ne-review">
