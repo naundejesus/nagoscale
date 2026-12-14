@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS apartamentos (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   user_id INT UNSIGNED NOT NULL,
   nombre VARCHAR(120) NOT NULL,
+  tipo VARCHAR(20) NULL,
   propietario VARCHAR(120) NULL,
   direccion VARCHAR(255) NULL,
   habitaciones SMALLINT UNSIGNED NULL,
@@ -27,6 +28,8 @@ CREATE TABLE IF NOT EXISTS apartamentos (
   capacidad_huespedes SMALLINT UNSIGNED NULL,
   precio_noche DECIMAL(12,2) NULL,
   precio_fin_semana DECIMAL(12,2) NULL,
+  personas_incluidas SMALLINT UNSIGNED NULL,
+  precio_persona_adicional DECIMAL(12,2) NULL,
   ciudad VARCHAR(100) NULL,
   zona VARCHAR(100) NULL,
   descripcion TEXT NULL,
@@ -37,7 +40,8 @@ CREATE TABLE IF NOT EXISTS apartamentos (
   CONSTRAINT fk_apartamentos_user FOREIGN KEY (user_id)
     REFERENCES users(id),
   INDEX idx_apartamentos_user (user_id),
-  INDEX idx_apartamentos_ciudad (ciudad)
+  INDEX idx_apartamentos_ciudad (ciudad),
+  INDEX idx_apartamentos_tipo (tipo)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS apartamento_fotos (

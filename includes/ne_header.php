@@ -4,7 +4,7 @@ declare(strict_types=1);
 ?>
 <header class="ne-header">
   <div class="ne-header-inner">
-    <a href="<?= isset($propietarioCuenta) ? 'reservar.php?u=' . (int) $propietarioCuenta['id'] : 'javascript:history.back()' ?>" class="ne-logo">
+    <a href="<?= isset($propietarioCuenta) ? 'reservar.php?u=' . (int) $propietarioCuenta['id'] : 'alojamientos.php' ?>" class="ne-logo">
       <span class="brand-mark"><?= e(mb_substr(brand_name(), 0, 1)) ?></span>
       <span><?= e(brand_name()) ?></span>
     </a>

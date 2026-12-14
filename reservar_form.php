@@ -30,7 +30,7 @@ $stmt->execute([$apartamentoId]);
 $resenas = $stmt->fetchAll();
 $promedioCalificacion = $resenas ? array_sum(array_column($resenas, 'calificacion')) / count($resenas) : 0;
 
-$stmt = $pdo->prepare('SELECT fecha_inicio, fecha_fin, precio_noche FROM temporadas_precio WHERE apartamento_id = ? ORDER BY fecha_inicio ASC');
+$stmt = $pdo->prepare('SELECT nombre, fecha_inicio, fecha_fin, precio_noche FROM temporadas_precio WHERE apartamento_id = ? ORDER BY fecha_inicio ASC');
 $stmt->execute([$apartamentoId]);
 $temporadasPrecio = $stmt->fetchAll();
 
@@ -75,6 +75,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'La fecha de fin no es válida.';
     } elseif ($solicitud['fecha_fin'] < $solicitud['fecha_inicio']) {
         $error = 'La fecha de fin no puede ser anterior a la fecha de inicio.';
+    } elseif ($huespedesNum !== null && $huespedesNum < 1) {
+        $error = 'El número de huéspedes debe ser al menos 1.';
+    } elseif ($huespedesNum !== null && $apartamento['capacidad_huespedes'] !== null && $huespedesNum > (int) $apartamento['capacidad_huespedes']) {
+        $error = 'Este alojamiento recibe máximo ' . (int) $apartamento['capacidad_huespedes'] . ' huéspedes.';
     } else {
         $stmt = $pdo->prepare(
             'SELECT COUNT(*) FROM reservas WHERE apartamento_id = ? AND fecha_inicio < ? AND fecha_fin > ?'
@@ -86,13 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (!$error) {
-        $valorEstimado = calcular_valor_estadia(
-            $apartamento['precio_noche'] !== null ? (float) $apartamento['precio_noche'] : null,
-            $apartamento['precio_fin_semana'] !== null ? (float) $apartamento['precio_fin_semana'] : null,
-            $solicitud['fecha_inicio'],
-            $solicitud['fecha_fin'],
-            $temporadasPrecio
-        );
+        $valorEstimado = valor_estadia_apartamento($apartamento, $solicitud['fecha_inicio'], $solicitud['fecha_fin'], $temporadasPrecio, $huespedesNum);
 
         $tokenConfirmacion = bin2hex(random_bytes(32));
         $tokenExpiraAt = (new DateTime('+7 days'))->format('Y-m-d H:i:s');
@@ -162,7 +160,7 @@ if ($apartamento['cocinas'] !== null) $metaPartes[] = $apartamento['cocinas'] . 
   <div class="ne-listing-head">
     <div>
       <h1 class="ne-listing-title"><?= e($apartamento['nombre']) ?></h1>
-      <p class="ne-listing-loc">📍 <?= e($ubicacion ?: ($apartamento['direccion'] ?? '')) ?></p>
+      <p class="ne-listing-loc"><?php if (tipo_alojamiento_label($apartamento['tipo'] ?? null)): ?><span class="ne-tipo-badge"><?= e(tipo_alojamiento_label($apartamento['tipo'])) ?></span> <?php endif; ?>📍 <?= e($ubicacion ?: ($apartamento['direccion'] ?? '')) ?></p>
     </div>
     <?php if ($resenas): ?>
       <div class="ne-listing-rating">
@@ -253,6 +251,29 @@ if ($apartamento['cocinas'] !== null) $metaPartes[] = $apartamento['cocinas'] . 
           <?php endforeach; ?>
         <?php endif; ?>
       </div>
+
+      <?php if ($apartamento['precio_noche'] !== null): ?>
+      <div class="ne-section" id="tarifas">
+        <h2>Tarifas</h2>
+        <?php
+          $hoyTarifas = date('Y-m-d');
+          $temporadasVigentes = array_values(array_filter($temporadasPrecio, fn ($t) => $t['fecha_fin'] >= $hoyTarifas));
+        ?>
+        <dl class="ne-tarifas">
+          <div><dt>Entre semana <small>(noches de <?= e(texto_noches_entre_semana()) ?>)</small></dt><dd><?= formatCOP($apartamento['precio_noche']) ?></dd></div>
+          <?php if ($apartamento['precio_fin_semana'] !== null && (float) $apartamento['precio_fin_semana'] > 0): ?>
+            <div><dt>Fin de semana <small>(noches de <?= e(texto_noches_fin_de_semana()) ?>)</small></dt><dd><?= formatCOP($apartamento['precio_fin_semana']) ?></dd></div>
+          <?php endif; ?>
+          <?php foreach (array_slice($temporadasVigentes, 0, 3) as $t): ?>
+            <div><dt><?= e($t['nombre'] ?: 'Temporada') ?> <small>(<?= e(date('d/m', strtotime($t['fecha_inicio']))) ?> – <?= e(date('d/m/Y', strtotime($t['fecha_fin']))) ?>)</small></dt><dd><?= formatCOP($t['precio_noche']) ?></dd></div>
+          <?php endforeach; ?>
+          <?php if ($apartamento['personas_incluidas'] !== null && (float) ($apartamento['precio_persona_adicional'] ?? 0) > 0): ?>
+            <div><dt>Incluye <?= (int) $apartamento['personas_incluidas'] ?> persona<?= (int) $apartamento['personas_incluidas'] === 1 ? '' : 's' ?>; cada adicional</dt><dd>+<?= formatCOP($apartamento['precio_persona_adicional']) ?></dd></div>
+          <?php endif; ?>
+        </dl>
+        <p class="ne-tarifas-nota">Valores por noche.</p>
+      </div>
+      <?php endif; ?>
 
       <div class="ne-section" id="reservar">
         <h2>Solicitar reserva</h2>
@@ -467,7 +488,8 @@ if ($apartamento['cocinas'] !== null) $metaPartes[] = $apartamento['cocinas'] . 
     }
     var url = 'calcular_precio.php?apartamento_id=<?= (int) $apartamentoId ?>'
       + '&fecha_inicio=' + encodeURIComponent(inicio.value)
-      + '&fecha_fin=' + encodeURIComponent(fin.value);
+      + '&fecha_fin=' + encodeURIComponent(fin.value)
+      + '&huespedes=' + encodeURIComponent(document.querySelector('[name="huespedes"]').value || '');
     fetch(url)
       .then(function (r) { return r.json(); })
       .then(function (data) {
@@ -492,6 +514,7 @@ if ($apartamento['cocinas'] !== null) $metaPartes[] = $apartamento['cocinas'] . 
 
   document.getElementById('fecha_inicio').addEventListener('change', actualizarPrecio);
   document.getElementById('fecha_fin').addEventListener('change', actualizarPrecio);
+  document.querySelector('[name="huespedes"]').addEventListener('change', actualizarPrecio);
   actualizarPrecio();
 
   <?php if ($apartamento['latitud'] !== null && $apartamento['longitud'] !== null): ?>

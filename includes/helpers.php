@@ -248,13 +248,65 @@ function precio_temporada_para_fecha(array $temporadas, string $fechaIso): ?floa
     return null;
 }
 
-function calcular_valor_estadia(?float $precioNoche, ?float $precioFinSemana, string $fechaInicio, string $fechaFin, array $temporadas = []): ?float
+/**
+ * Noches que se cobran con precio de fin de semana (1 = lunes ... 7 = domingo).
+ * Por defecto viernes y sábado. Cada instalación puede cambiarlo en config.php,
+ * por ejemplo define('NOCHES_FIN_DE_SEMANA', [5, 6, 7]); para viernes, sábado y domingo.
+ */
+function noches_fin_de_semana(): array
 {
+    $noches = defined('NOCHES_FIN_DE_SEMANA') ? (array) NOCHES_FIN_DE_SEMANA : [5, 6];
+    $noches = array_values(array_unique(array_filter(array_map('intval', $noches), fn ($n) => $n >= 1 && $n <= 7)));
+    return $noches ?: [5, 6];
+}
+
+function texto_dias_semana(array $dias): string
+{
+    $nombres = [1 => 'lunes', 2 => 'martes', 3 => 'miércoles', 4 => 'jueves', 5 => 'viernes', 6 => 'sábado', 7 => 'domingo'];
+    $lista = array_map(fn ($n) => $nombres[$n], $dias);
+    $ultimo = array_pop($lista);
+    return $lista ? implode(', ', $lista) . ' y ' . $ultimo : (string) $ultimo;
+}
+
+function texto_noches_fin_de_semana(): string
+{
+    return texto_dias_semana(noches_fin_de_semana());
+}
+
+function texto_noches_entre_semana(): string
+{
+    return texto_dias_semana(array_values(array_diff([1, 2, 3, 4, 5, 6, 7], noches_fin_de_semana())));
+}
+
+/**
+ * Valor total de una estadía. Cada noche se cobra:
+ *   - el precio de la temporada, si la noche cae en una temporada;
+ *   - si no, el precio de fin de semana o el de entre semana;
+ *   - más el recargo por cada persona por encima de las incluidas en el precio.
+ */
+function calcular_valor_estadia(
+    ?float $precioNoche,
+    ?float $precioFinSemana,
+    string $fechaInicio,
+    string $fechaFin,
+    array $temporadas = [],
+    ?int $huespedes = null,
+    ?int $personasIncluidas = null,
+    ?float $precioPersonaAdicional = null
+): ?float {
     if ($precioNoche === null || $precioNoche <= 0) {
         return null;
     }
     $precioFinSemana = ($precioFinSemana !== null && $precioFinSemana > 0) ? $precioFinSemana : $precioNoche;
 
+    $recargoNoche = 0.0;
+    if ($huespedes !== null && $personasIncluidas !== null && $personasIncluidas > 0
+        && $precioPersonaAdicional !== null && $precioPersonaAdicional > 0
+    ) {
+        $recargoNoche = max(0, $huespedes - $personasIncluidas) * $precioPersonaAdicional;
+    }
+
+    $nochesFinSemana = noches_fin_de_semana();
     $actual = new DateTime($fechaInicio);
     $fin = new DateTime($fechaFin);
     $total = 0.0;
@@ -263,15 +315,99 @@ function calcular_valor_estadia(?float $precioNoche, ?float $precioFinSemana, st
         $precioTemporada = $temporadas ? precio_temporada_para_fecha($temporadas, $actual->format('Y-m-d')) : null;
         if ($precioTemporada !== null) {
             $total += $precioTemporada;
-            $actual->modify('+1 day');
-            continue;
+        } else {
+            $diaSemana = (int) $actual->format('N'); // 1=lunes ... 7=domingo
+            $total += in_array($diaSemana, $nochesFinSemana, true) ? $precioFinSemana : $precioNoche;
         }
-        $diaSemana = (int) $actual->format('N'); // 1=lunes ... 5=viernes, 6=sábado, 7=domingo
-        $total += in_array($diaSemana, [5, 6], true) ? $precioFinSemana : $precioNoche;
+        $total += $recargoNoche;
         $actual->modify('+1 day');
     }
 
     return $total;
+}
+
+/** Valor de la estadía con los precios guardados de un alojamiento (fila de `apartamentos`). */
+function valor_estadia_apartamento(array $apartamento, string $fechaInicio, string $fechaFin, array $temporadas, ?int $huespedes): ?float
+{
+    $num = fn ($v) => $v !== null && $v !== '' ? (float) $v : null;
+    return calcular_valor_estadia(
+        $num($apartamento['precio_noche'] ?? null),
+        $num($apartamento['precio_fin_semana'] ?? null),
+        $fechaInicio,
+        $fechaFin,
+        $temporadas,
+        $huespedes,
+        isset($apartamento['personas_incluidas']) && $apartamento['personas_incluidas'] !== null ? (int) $apartamento['personas_incluidas'] : null,
+        $num($apartamento['precio_persona_adicional'] ?? null)
+    );
+}
+
+/** Tipos de inmueble que se pueden publicar. */
+function tipos_alojamiento(): array
+{
+    return [
+        'cabana' => ['singular' => 'Cabaña', 'plural' => 'Cabañas'],
+        'apartamento' => ['singular' => 'Apartamento', 'plural' => 'Apartamentos'],
+        'alojamiento' => ['singular' => 'Alojamiento', 'plural' => 'Alojamientos'],
+    ];
+}
+
+function tipo_alojamiento_label(?string $tipo): ?string
+{
+    return $tipo !== null ? (tipos_alojamiento()[$tipo]['singular'] ?? null) : null;
+}
+
+/**
+ * true (por defecto) = cualquiera puede crear una cuenta en register.php.
+ * false = una sola persona administra todo: register.php solo permite crear
+ * la primera cuenta y después queda cerrado.
+ */
+function registro_abierto(): bool
+{
+    return defined('REGISTRO_ABIERTO') ? (bool) REGISTRO_ABIERTO : true;
+}
+
+/** Textos e imagen de la portada pública (opcionales en config.php). */
+function portada_titulo(): string
+{
+    return defined('PORTADA_TITULO') ? PORTADA_TITULO : 'Todos los alojamientos disponibles';
+}
+
+function portada_texto(): string
+{
+    return defined('PORTADA_TEXTO') ? PORTADA_TEXTO : 'Explora el catálogo completo de apartamentos publicados por nuestros propietarios.';
+}
+
+/** Ruta pública de assets/img/portada-video.mp4 si la instalación lo subió (sección de video en la portada). */
+function portada_video(): ?string
+{
+    $ruta = __DIR__ . '/../assets/img/portada-video.mp4';
+    return is_file($ruta) ? 'assets/img/portada-video.mp4?v=' . filemtime($ruta) : null;
+}
+
+/** Fotos de assets/img/galeria-*.jpg|webp (máximo 6) que acompañan el video de la portada. */
+function portada_galeria(): array
+{
+    $fotos = glob(__DIR__ . '/../assets/img/galeria-*.{jpg,jpeg,webp,png}', GLOB_BRACE) ?: [];
+    sort($fotos);
+    return array_map(fn ($r) => 'assets/img/' . basename($r) . '?v=' . filemtime($r), array_slice($fotos, 0, 6));
+}
+
+function portada_video_titulo(): string
+{
+    return defined('PORTADA_VIDEO_TITULO') ? PORTADA_VIDEO_TITULO : 'Conoce el lugar';
+}
+
+/** Ruta pública de assets/img/portada.(webp|jpg|png) si la instalación la subió. */
+function portada_imagen(): ?string
+{
+    foreach (['webp', 'jpg', 'png'] as $ext) {
+        $ruta = __DIR__ . '/../assets/img/portada.' . $ext;
+        if (is_file($ruta)) {
+            return 'assets/img/portada.' . $ext . '?v=' . filemtime($ruta);
+        }
+    }
+    return null;
 }
 
 function amenidades_disponibles(): array

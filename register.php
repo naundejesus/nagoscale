@@ -9,6 +9,13 @@ if (current_user_id()) {
 
 $error = '';
 
+// Con REGISTRO_ABIERTO = false, una sola persona administra la plataforma:
+// solo se puede crear la primera cuenta.
+if (!registro_abierto() && (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn() > 0) {
+    header('Location: login.php?registro=cerrado');
+    exit;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verify();
     $username = trim($_POST['username'] ?? '');
@@ -30,8 +37,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($stmt->fetch()) {
             $error = 'Ese usuario ya existe, elige otro.';
         } else {
-            $stmt = $pdo->prepare('INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)');
-            $stmt->execute([$username, $email, password_hash($password, PASSWORD_DEFAULT)]);
+            if (registro_abierto()) {
+                $stmt = $pdo->prepare('INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)');
+                $stmt->execute([$username, $email, password_hash($password, PASSWORD_DEFAULT)]);
+            } else {
+                // Inserta solo si la tabla sigue vacía, en la misma sentencia, para que dos
+                // registros simultáneos no creen dos administradores.
+                $stmt = $pdo->prepare(
+                    'INSERT INTO users (username, email, password_hash)
+                     SELECT ?, ?, ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM users)'
+                );
+                $stmt->execute([$username, $email, password_hash($password, PASSWORD_DEFAULT)]);
+                if ($stmt->rowCount() !== 1) {
+                    header('Location: login.php?registro=cerrado');
+                    exit;
+                }
+            }
             $userId = (int) $pdo->lastInsertId();
 
             session_regenerate_id(true);

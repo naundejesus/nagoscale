@@ -70,7 +70,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <input type="password" name="password" required>
     </label>
     <button type="submit" class="btn btn-primary">Entrar</button>
+    <?php if (registro_abierto()): ?>
     <p class="auth-subtitle">¿No tienes cuenta? <a href="register.php">Regístrate</a></p>
+    <?php endif; ?>
   </form>
 </div>
 </body>

@@ -27,3 +27,20 @@ define('APP_URL', 'https://inmueblespordias.nagoscale.com');
 // en reservas, reportes y exportes. Si este cliente no debe verlo (solo el
 // valor total de cada reserva), descomenta esta línea:
 // define('SHOW_COMISION_SPLIT', false);
+
+// --- Precios (opcional) ---
+// Noches que se cobran con el precio de fin de semana (1 = lunes ... 7 = domingo).
+// Por defecto viernes y sábado. Para viernes, sábado y domingo:
+// define('NOCHES_FIN_DE_SEMANA', [5, 6, 7]);
+
+// --- Administración (opcional) ---
+// Por defecto cualquiera puede crear una cuenta en register.php y publicar sus
+// propios alojamientos. Si UNA sola persona administra todos los inmuebles,
+// pon false: register.php solo permitirá crear la primera cuenta.
+// define('REGISTRO_ABIERTO', false);
+
+// --- Portada pública (opcional) ---
+// Título y texto de alojamientos.php. La foto de fondo se toma de
+// assets/img/portada.webp (o .jpg / .png) si existe.
+// define('PORTADA_TITULO', 'Cabañas frente al mar');
+// define('PORTADA_TEXTO', 'Reserva directo, sin intermediarios.');

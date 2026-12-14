@@ -14,6 +14,7 @@ if (isset($_GET['id']) && ctype_digit((string) $_GET['id'])) {
 
 $apartamento = [
     'nombre' => '',
+    'tipo' => '',
     'propietario' => '',
     'direccion' => '',
     'ciudad' => '',
@@ -25,6 +26,8 @@ $apartamento = [
     'capacidad_huespedes' => '',
     'precio_noche' => '',
     'precio_fin_semana' => '',
+    'personas_incluidas' => '',
+    'precio_persona_adicional' => '',
     'latitud' => '',
     'longitud' => '',
 ];
@@ -88,6 +91,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $capacidadHuespedes = entero_opcional($_POST['capacidad_huespedes'] ?? '');
     $precioNoche = decimal_opcional($_POST['precio_noche'] ?? '');
     $precioFinSemana = decimal_opcional($_POST['precio_fin_semana'] ?? '');
+    $tipo = (string) ($_POST['tipo'] ?? '');
+    $tipo = isset(tipos_alojamiento()[$tipo]) ? $tipo : null;
+    $personasIncluidas = entero_opcional($_POST['personas_incluidas'] ?? '');
+    $precioPersonaAdicional = decimal_opcional($_POST['precio_persona_adicional'] ?? '');
     $latitud = decimal_opcional($_POST['latitud'] ?? '');
     $longitud = decimal_opcional($_POST['longitud'] ?? '');
     $amenidadesSeleccionadas = array_intersect(
@@ -98,33 +105,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($nombre === '') {
         $error = 'El nombre del alojamiento es obligatorio.';
+    } elseif (($precioNoche !== null && $precioNoche < 0) || ($precioFinSemana !== null && $precioFinSemana < 0)
+        || ($precioPersonaAdicional !== null && $precioPersonaAdicional < 0)) {
+        $error = 'Los precios no pueden ser negativos.';
+    } elseif ($personasIncluidas !== null && $personasIncluidas < 1) {
+        $error = 'Las personas incluidas en el precio deben ser al menos 1.';
+    } elseif ($personasIncluidas !== null && $capacidadHuespedes !== null && $personasIncluidas > $capacidadHuespedes) {
+        $error = 'Las personas incluidas en el precio no pueden ser más que la capacidad máxima.';
+    } elseif ($precioPersonaAdicional !== null && $precioPersonaAdicional > 0 && $personasIncluidas === null) {
+        $error = 'Para cobrar por persona adicional, indica cuántas personas incluye el precio por noche.';
     } else {
         if ($id) {
             $stmt = $pdo->prepare(
                 'UPDATE apartamentos
-                 SET nombre = ?, propietario = ?, direccion = ?, ciudad = ?, zona = ?, descripcion = ?,
+                 SET nombre = ?, tipo = ?, propietario = ?, direccion = ?, ciudad = ?, zona = ?, descripcion = ?,
                      habitaciones = ?, cocinas = ?, banos = ?, capacidad_huespedes = ?,
-                     precio_noche = ?, precio_fin_semana = ?, amenidades = ?, latitud = ?, longitud = ?
+                     precio_noche = ?, precio_fin_semana = ?, personas_incluidas = ?, precio_persona_adicional = ?,
+                     amenidades = ?, latitud = ?, longitud = ?
                  WHERE id = ? AND user_id = ?'
             );
             $stmt->execute([
-                $nombre, $propietario ?: null, $direccion ?: null, $ciudad ?: null, $zona ?: null, $descripcion ?: null,
+                $nombre, $tipo, $propietario ?: null, $direccion ?: null, $ciudad ?: null, $zona ?: null, $descripcion ?: null,
                 $habitaciones, $cocinas, $banos, $capacidadHuespedes,
-                $precioNoche, $precioFinSemana, $amenidadesJson, $latitud, $longitud,
+                $precioNoche, $precioFinSemana, $personasIncluidas, $precioPersonaAdicional,
+                $amenidadesJson, $latitud, $longitud,
                 $id, current_user_id(),
             ]);
             $apartamentoId = $id;
         } else {
             $stmt = $pdo->prepare(
                 'INSERT INTO apartamentos
-                    (user_id, nombre, propietario, direccion, ciudad, zona, descripcion, habitaciones, cocinas,
-                     banos, capacidad_huespedes, precio_noche, precio_fin_semana, amenidades, latitud, longitud)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                    (user_id, nombre, tipo, propietario, direccion, ciudad, zona, descripcion, habitaciones, cocinas,
+                     banos, capacidad_huespedes, precio_noche, precio_fin_semana, personas_incluidas,
+                     precio_persona_adicional, amenidades, latitud, longitud)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
             );
             $stmt->execute([
-                current_user_id(), $nombre, $propietario ?: null, $direccion ?: null, $ciudad ?: null, $zona ?: null,
+                current_user_id(), $nombre, $tipo, $propietario ?: null, $direccion ?: null, $ciudad ?: null, $zona ?: null,
                 $descripcion ?: null, $habitaciones, $cocinas, $banos, $capacidadHuespedes,
-                $precioNoche, $precioFinSemana, $amenidadesJson, $latitud, $longitud,
+                $precioNoche, $precioFinSemana, $personasIncluidas, $precioPersonaAdicional,
+                $amenidadesJson, $latitud, $longitud,
             ]);
             $apartamentoId = (int) $pdo->lastInsertId();
         }
@@ -205,6 +225,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $apartamento = [
         'nombre' => $nombre,
+        'tipo' => $tipo,
         'propietario' => $propietario,
         'direccion' => $direccion,
         'ciudad' => $ciudad,
@@ -216,6 +237,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'capacidad_huespedes' => $capacidadHuespedes,
         'precio_noche' => $precioNoche,
         'precio_fin_semana' => $precioFinSemana,
+        'personas_incluidas' => $personasIncluidas,
+        'precio_persona_adicional' => $precioPersonaAdicional,
         'latitud' => $latitud,
         'longitud' => $longitud,
     ];
@@ -238,6 +261,15 @@ require __DIR__ . '/includes/header.php';
 
   <label>Nombre del alojamiento
     <input type="text" name="nombre" value="<?= e($apartamento['nombre']) ?>" required autofocus>
+  </label>
+
+  <label>Tipo de inmueble
+    <select name="tipo">
+      <option value="">Sin especificar</option>
+      <?php foreach (tipos_alojamiento() as $clave => $info): ?>
+        <option value="<?= e($clave) ?>" <?= ($apartamento['tipo'] ?? '') === $clave ? 'selected' : '' ?>><?= e($info['singular']) ?></option>
+      <?php endforeach; ?>
+    </select>
   </label>
 
   <label>Nombre del propietario (opcional)
@@ -280,11 +312,21 @@ require __DIR__ . '/includes/header.php';
     <label>Precio por noche entre semana (COP)
       <input type="number" name="precio_noche" min="0" step="1" value="<?= e($apartamento['precio_noche'] ?? '') ?>">
     </label>
-    <label>Precio por noche fin de semana - viernes y sábado (opcional)
+    <label>Precio por noche fin de semana - <?= e(texto_noches_fin_de_semana()) ?> (opcional)
       <input type="number" name="precio_fin_semana" min="0" step="1" value="<?= e($apartamento['precio_fin_semana'] ?? '') ?>">
     </label>
   </div>
   <p class="cal-hint">Estos precios se usan para mostrarle al cliente el valor total estimado en el formulario público de reservas. Si dejas el precio de fin de semana vacío, se usa el mismo precio entre semana.</p>
+
+  <div class="form-grid-2">
+    <label>Personas incluidas en el precio por noche (opcional)
+      <input type="number" name="personas_incluidas" min="1" value="<?= e($apartamento['personas_incluidas'] ?? '') ?>" placeholder="Ej.: 4">
+    </label>
+    <label>Valor por cada persona adicional, por noche (COP)
+      <input type="number" name="precio_persona_adicional" min="0" step="1" value="<?= e($apartamento['precio_persona_adicional'] ?? '') ?>" placeholder="Ej.: 50000">
+    </label>
+  </div>
+  <p class="cal-hint">Ejemplo: si el precio incluye 4 personas y cada persona adicional paga $ 50.000, un grupo de 6 paga $ 100.000 más por noche (también en temporada). Déjalos vacíos si el precio es el mismo sin importar cuántos vengan.</p>
 
   <div>
     <span style="display:block; font-size:13px; color:var(--text-secondary); font-weight:600; margin-bottom:8px;">Servicios</span>

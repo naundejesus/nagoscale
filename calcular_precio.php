@@ -5,8 +5,9 @@ require __DIR__ . '/includes/bootstrap.php';
 header('Content-Type: application/json; charset=UTF-8');
 
 $apartamentoId = (int) ($_GET['apartamento_id'] ?? 0);
-$fechaInicio = $_GET['fecha_inicio'] ?? '';
-$fechaFin = $_GET['fecha_fin'] ?? '';
+$fechaInicio = is_string($_GET['fecha_inicio'] ?? null) ? $_GET['fecha_inicio'] : '';
+$fechaFin = is_string($_GET['fecha_fin'] ?? null) ? $_GET['fecha_fin'] : '';
+$huespedes = is_string($_GET['huespedes'] ?? null) && ctype_digit($_GET['huespedes']) ? (int) $_GET['huespedes'] : null;
 
 $respuestaVacia = ['tiene_precio' => false, 'valor_total' => null, 'valor_50' => null];
 
@@ -19,7 +20,7 @@ if ($apartamentoId <= 0
     exit;
 }
 
-$stmt = $pdo->prepare('SELECT precio_noche, precio_fin_semana FROM apartamentos WHERE id = ?');
+$stmt = $pdo->prepare('SELECT precio_noche, precio_fin_semana, personas_incluidas, precio_persona_adicional, capacidad_huespedes FROM apartamentos WHERE id = ?');
 $stmt->execute([$apartamentoId]);
 $apartamento = $stmt->fetch();
 
@@ -32,13 +33,10 @@ $stmt = $pdo->prepare('SELECT fecha_inicio, fecha_fin, precio_noche FROM tempora
 $stmt->execute([$apartamentoId]);
 $temporadas = $stmt->fetchAll();
 
-$valorTotal = calcular_valor_estadia(
-    $apartamento['precio_noche'] !== null ? (float) $apartamento['precio_noche'] : null,
-    $apartamento['precio_fin_semana'] !== null ? (float) $apartamento['precio_fin_semana'] : null,
-    $fechaInicio,
-    $fechaFin,
-    $temporadas
-);
+if ($huespedes !== null && $apartamento['capacidad_huespedes'] !== null && $huespedes > (int) $apartamento['capacidad_huespedes']) {
+    $huespedes = (int) $apartamento['capacidad_huespedes'];
+}
+$valorTotal = valor_estadia_apartamento($apartamento, $fechaInicio, $fechaFin, $temporadas, $huespedes);
 
 if ($valorTotal === null) {
     echo json_encode($respuestaVacia);

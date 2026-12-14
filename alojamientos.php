@@ -16,6 +16,7 @@ $amenidadesSeleccionadas = array_intersect(
     array_keys(amenidades_disponibles())
 );
 $orden = $_GET['orden'] ?? 'relevancia';
+$tipo = is_string($_GET['tipo'] ?? null) && isset(tipos_alojamiento()[$_GET['tipo']]) ? $_GET['tipo'] : '';
 
 $checkinValido = $checkin !== '' && DateTime::createFromFormat('Y-m-d', $checkin) !== false;
 $checkoutValido = $checkout !== '' && DateTime::createFromFormat('Y-m-d', $checkout) !== false;
@@ -34,6 +35,10 @@ if ($checkinValido && $checkoutValido && $checkout > $checkin) {
         WHERE r.apartamento_id = a.id AND r.fecha_inicio < ? AND r.fecha_fin > ?
     )';
     array_push($params, $checkout, $checkin);
+}
+if ($tipo !== '') {
+    $where[] = 'a.tipo = ?';
+    $params[] = $tipo;
 }
 if ($huespedes > 0) {
     $where[] = '(a.capacidad_huespedes IS NULL OR a.capacidad_huespedes >= ?)';
@@ -84,7 +89,21 @@ $apartamentos = $stmt->fetchAll();
 
 $queryStringBase = $_GET;
 
-$pageTitle = 'Todos los alojamientos disponibles';
+$pageTitle = portada_titulo();
+$portadaImagen = portada_imagen();
+$portadaVideo = portada_video();
+// El video solo se muestra en la portada sin búsqueda ni filtros.
+$filtrando = (bool) array_filter($_GET, fn ($v) => $v !== '' && $v !== [] && $v !== '0');
+// Tipos que de verdad tienen inmuebles publicados (para no mostrar filtros vacíos).
+$tiposPublicados = $pdo->query('SELECT DISTINCT tipo FROM apartamentos WHERE tipo IS NOT NULL')->fetchAll(PDO::FETCH_COLUMN);
+$urlTipo = function (string $valor) use ($queryStringBase): string {
+    $q = $queryStringBase;
+    unset($q['tipo']);
+    if ($valor !== '') {
+        $q['tipo'] = $valor;
+    }
+    return 'alojamientos.php' . ($q ? '?' . http_build_query($q) : '');
+};
 ?>
 <!doctype html>
 <html lang="es">
@@ -92,7 +111,7 @@ $pageTitle = 'Todos los alojamientos disponibles';
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($pageTitle) ?> · <?= e(brand_name()) ?></title>
-<meta name="description" content="Explora todos los apartamentos disponibles en <?= e(brand_name()) ?>, de todos nuestros propietarios.">
+<meta name="description" content="<?= e(portada_texto()) ?>">
 <link rel="icon" type="image/png" href="assets/img/favicon.png">
 <link rel="stylesheet" href="assets/css/style.css?v=<?= e(asset_version()) ?>">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -101,15 +120,19 @@ $pageTitle = 'Todos los alojamientos disponibles';
 <body class="ne-body">
 <?php require __DIR__ . '/includes/ne_header.php'; ?>
 
-<section class="ne-hero">
+<section class="ne-hero<?= $portadaImagen ? ' ne-hero-foto' : '' ?>">
+  <?php if ($portadaImagen): ?>
+    <img class="ne-hero-img" src="<?= e($portadaImagen) ?>" alt="" fetchpriority="high">
+  <?php endif; ?>
   <div class="ne-hero-inner">
-    <h1>Todos los alojamientos disponibles</h1>
-    <p>Explora el catálogo completo de apartamentos publicados por nuestros propietarios.</p>
+    <h1><?= e(portada_titulo()) ?></h1>
+    <p><?= e(portada_texto()) ?></p>
   </div>
 </section>
 
 <div class="container" style="padding-top:0;">
   <form class="ne-search" method="get">
+    <?php if ($tipo): ?><input type="hidden" name="tipo" value="<?= e($tipo) ?>"><?php endif; ?>
     <div class="ne-search-field">
       <label>Destino</label>
       <input type="text" name="destino" value="<?= e($destino) ?>" placeholder="¿A dónde quieres ir?">
@@ -131,6 +154,34 @@ $pageTitle = 'Todos los alojamientos disponibles';
     </div>
     <button type="submit" class="ne-search-btn">Buscar</button>
   </form>
+
+  <?php if ($portadaVideo && !$filtrando): ?>
+    <section class="ne-video" aria-labelledby="ne-video-titulo">
+      <div class="ne-video-texto">
+        <h2 id="ne-video-titulo"><?= e(portada_video_titulo()) ?></h2>
+        <p><?= e(brand_tagline()) ?></p>
+        <?php if ($galeria = portada_galeria()): ?>
+          <div class="ne-galeria">
+            <?php foreach ($galeria as $foto): ?>
+              <img src="<?= e($foto) ?>" alt="" loading="lazy">
+            <?php endforeach; ?>
+          </div>
+        <?php endif; ?>
+      </div>
+      <video class="ne-video-player" controls playsinline preload="none"<?= $portadaImagen ? ' poster="' . e($portadaImagen) . '"' : '' ?>>
+        <source src="<?= e($portadaVideo) ?>" type="video/mp4">
+      </video>
+    </section>
+  <?php endif; ?>
+
+  <?php if (count($tiposPublicados) > 1 || $tipo !== ''): ?>
+    <nav class="ne-tipos" aria-label="Tipo de inmueble">
+      <a href="<?= e($urlTipo('')) ?>"<?= $tipo === '' ? ' aria-current="page"' : '' ?>>Todos</a>
+      <?php foreach (tipos_alojamiento() as $clave => $info): if (!in_array($clave, $tiposPublicados, true) && $tipo !== $clave) continue; ?>
+        <a href="<?= e($urlTipo($clave)) ?>"<?= $tipo === $clave ? ' aria-current="page"' : '' ?>><?= e($info['plural']) ?></a>
+      <?php endforeach; ?>
+    </nav>
+  <?php endif; ?>
 
   <div class="ne-results-header">
     <p class="ne-results-count"><strong><?= count($apartamentos) ?></strong> alojamiento<?= count($apartamentos) === 1 ? '' : 's' ?> encontrado<?= count($apartamentos) === 1 ? '' : 's' ?></p>
@@ -160,6 +211,7 @@ $pageTitle = 'Todos los alojamientos disponibles';
         <?php if ($checkin): ?><input type="hidden" name="checkin" value="<?= e($checkin) ?>"><?php endif; ?>
         <?php if ($checkout): ?><input type="hidden" name="checkout" value="<?= e($checkout) ?>"><?php endif; ?>
         <?php if ($huespedes): ?><input type="hidden" name="huespedes" value="<?= $huespedes ?>"><?php endif; ?>
+        <?php if ($tipo): ?><input type="hidden" name="tipo" value="<?= e($tipo) ?>"><?php endif; ?>
 
         <div class="ne-filter-group">
           <h3>Precio por noche</h3>
@@ -243,6 +295,7 @@ $pageTitle = 'Todos los alojamientos disponibles';
                 <?php endif; ?>
               </div>
               <div class="ne-card-body">
+                <?php if (tipo_alojamiento_label($a['tipo'] ?? null)): ?><span class="ne-tipo-badge"><?= e(tipo_alojamiento_label($a['tipo'])) ?></span><?php endif; ?>
                 <span class="ne-card-title"><?= e($a['nombre']) ?></span>
                 <?php $ubicacion = trim(implode(', ', array_filter([$a['zona'], $a['ciudad']]))); ?>
                 <span class="ne-card-loc">📍 <?= e($ubicacion ?: ($a['direccion'] ?? 'Ubicación disponible al reservar')) ?></span>
