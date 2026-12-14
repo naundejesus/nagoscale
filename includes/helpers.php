@@ -296,6 +296,16 @@ function whatsapp_sitio(PDO $pdo): ?string
     return $cache;
 }
 
+/** Número legible: 3145309370 → 314 530 9370. */
+function whatsapp_visible(string $numero): string
+{
+    $d = preg_replace('/\D+/', '', $numero) ?? '';
+    if (strlen($d) === 12 && str_starts_with($d, '57')) {
+        $d = substr($d, 2);
+    }
+    return strlen($d) === 10 ? substr($d, 0, 3) . ' ' . substr($d, 3, 3) . ' ' . substr($d, 6) : $numero;
+}
+
 function whatsapp_link(string $numero, string $mensaje = ''): string
 {
     $digitos = preg_replace('/\D+/', '', $numero) ?? '';

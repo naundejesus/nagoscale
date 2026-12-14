@@ -5,6 +5,9 @@ $pubWhatsapp = $pubWhatsapp ?? whatsapp_sitio($pdo);
 <?php if (empty($pubSoloCabecera)): ?>
 </main>
 <?php endif; ?>
+<?php if ($pubWhatsapp && empty($pubSinFlotante)): ?>
+<a class="pub-wa-flotante" href="<?= e(whatsapp_link($pubWhatsapp, 'Hola, quiero información para reservar en ' . brand_name())) ?>" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp al <?= e(whatsapp_visible($pubWhatsapp)) ?>"><?= pub_icono('whatsapp') ?></a>
+<?php endif; ?>
 <footer class="pub-footer">
   <div class="pub-wrap pub-footer-in">
     <div>
@@ -24,7 +27,7 @@ $pubWhatsapp = $pubWhatsapp ?? whatsapp_sitio($pdo);
     <nav aria-label="Contacto">
       <h2>Contacto</h2>
       <?php if ($pubWhatsapp): ?>
-        <a href="<?= e(whatsapp_link($pubWhatsapp, 'Hola, quiero información para reservar en ' . brand_name())) ?>" target="_blank" rel="noopener">WhatsApp</a>
+        <a href="<?= e(whatsapp_link($pubWhatsapp, 'Hola, quiero información para reservar en ' . brand_name())) ?>" target="_blank" rel="noopener" class="pub-footer-wa"><?= pub_icono('whatsapp') ?>WhatsApp <?= e(whatsapp_visible($pubWhatsapp)) ?></a>
       <?php endif; ?>
       <a href="login.php">Administración</a>
     </nav>

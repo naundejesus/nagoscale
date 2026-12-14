@@ -157,7 +157,7 @@ if ($apartamento['cocinas'] !== null) $metaPartes[] = $apartamento['cocinas'] . 
 <?php endif; ?>
 </head>
 <body class="ne-body<?= portada_visual() ? ' pub-mixto' : '' ?>">
-<?php if (portada_visual()) { $pubSoloCabecera = true; $pubActual = $pubActualPagina ?? ''; require __DIR__ . '/includes/pub_header.php'; } else { require __DIR__ . '/includes/ne_header.php'; } ?>
+<?php if (portada_visual()) { $pubSoloCabecera = true; $pubSinFlotante = true; $pubActual = $pubActualPagina ?? ''; require __DIR__ . '/includes/pub_header.php'; } else { require __DIR__ . '/includes/ne_header.php'; } ?>
 
 <div class="container">
 

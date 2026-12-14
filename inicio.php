@@ -88,7 +88,7 @@ require __DIR__ . '/includes/pub_header.php';
     <li class="pub-sello"><span class="pub-sello-ico"><?= pub_icono('ola') ?></span><span class="pub-sello-txt"><strong>Frente al mar</strong><span>Despierta con la brisa del Caribe</span></span></li>
     <li class="pub-sello"><span class="pub-sello-ico"><?= pub_icono('escudo') ?></span><span class="pub-sello-txt"><strong>Reserva directa</strong><span>Sin intermediarios ni cargos ocultos</span></span></li>
     <li class="pub-sello"><span class="pub-sello-ico"><?= pub_icono('etiqueta') ?></span><span class="pub-sello-txt"><strong>Precios claros</strong><span>Ves el total antes de reservar</span></span></li>
-    <li class="pub-sello"><span class="pub-sello-ico"><?= pub_icono('chat') ?></span><span class="pub-sello-txt"><strong>Atención por WhatsApp</strong><span>Te respondemos personalmente</span></span></li>
+    <li class="pub-sello"><span class="pub-sello-ico"><?= pub_icono('whatsapp') ?></span><span class="pub-sello-txt"><strong>Atención por WhatsApp</strong><span>Te respondemos personalmente</span></span></li>
   </ul>
 </div>
 
@@ -242,7 +242,7 @@ require __DIR__ . '/includes/pub_header.php';
       <p>Escríbenos y armamos tu estadía: temporadas, grupos grandes y planes a la medida.</p>
     </div>
     <?php if ($whatsapp): ?>
-      <a class="pub-btn pub-btn-grande" href="<?= e(whatsapp_link($whatsapp, 'Hola, quiero cotizar una estadía en ' . brand_name())) ?>" target="_blank" rel="noopener"><?= pub_icono('chat') ?>Escríbenos por WhatsApp</a>
+      <a class="pub-btn pub-btn-grande" href="<?= e(whatsapp_link($whatsapp, 'Hola, quiero cotizar una estadía en ' . brand_name())) ?>" target="_blank" rel="noopener"><?= pub_icono('whatsapp') ?>Escríbenos por WhatsApp</a>
     <?php else: ?>
       <a class="pub-btn pub-btn-grande" href="alojamientos.php">Ver disponibilidad</a>
     <?php endif; ?>
