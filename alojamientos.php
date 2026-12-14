@@ -90,6 +90,7 @@ $apartamentos = $stmt->fetchAll();
 $queryStringBase = $_GET;
 
 $pageTitle = portada_titulo();
+$pubActualPagina = $tipo !== '' ? $tipo : 'todos';
 $portadaImagen = portada_imagen();
 $portadaVideo = portada_video();
 // El video solo se muestra en la portada sin búsqueda ni filtros.
@@ -116,9 +117,13 @@ $urlTipo = function (string $valor) use ($queryStringBase): string {
 <link rel="stylesheet" href="assets/css/style.css?v=<?= e(asset_version()) ?>">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <?php require __DIR__ . '/includes/brand_style.php'; ?>
+<?php if (portada_visual()): ?>
+<link rel="stylesheet" href="assets/css/publico.css?v=<?= e((string) (@filemtime(__DIR__ . '/assets/css/publico.css') ?: time())) ?>">
+<?= estilo_publico() ?>
+<?php endif; ?>
 </head>
-<body class="ne-body">
-<?php require __DIR__ . '/includes/ne_header.php'; ?>
+<body class="ne-body<?= portada_visual() ? ' pub-mixto' : '' ?>">
+<?php if (portada_visual()) { $pubSoloCabecera = true; $pubActual = $pubActualPagina ?? ''; require __DIR__ . '/includes/pub_header.php'; } else { require __DIR__ . '/includes/ne_header.php'; } ?>
 
 <section class="ne-hero<?= $portadaImagen ? ' ne-hero-foto' : '' ?>">
   <?php if ($portadaImagen): ?>
@@ -155,7 +160,7 @@ $urlTipo = function (string $valor) use ($queryStringBase): string {
     <button type="submit" class="ne-search-btn">Buscar</button>
   </form>
 
-  <?php if ($portadaVideo && !$filtrando): ?>
+  <?php if ($portadaVideo && !$filtrando && !portada_visual()): ?>
     <section class="ne-video" aria-labelledby="ne-video-titulo">
       <div class="ne-video-texto">
         <h2 id="ne-video-titulo"><?= e(portada_video_titulo()) ?></h2>
@@ -377,4 +382,10 @@ $urlTipo = function (string $valor) use ($queryStringBase): string {
   }
 </script>
 
+<?php if (portada_visual()): ?>
+<?php require __DIR__ . '/includes/pub_footer.php'; ?>
+</body>
+</html>
+<?php else: ?>
 <?php require __DIR__ . '/includes/ne_footer.php'; ?>
+<?php endif; ?>

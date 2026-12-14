@@ -9,6 +9,8 @@ Usa el mismo código que el resto; solo cambian estos archivos.
 - `img/portada.jpg`: foto de fondo de la portada (playa con kioscos).
 - `img/portada-video.mp4`: video de la playa (34 s, comprimido para web).
 - `img/galeria-*.jpg`: las tres fotos junto al video (habitación, restaurante y pescado frito).
+- `img/cat-*.jpg`: fotos de las tarjetas "Elige tu estadía" (cabaña, apartamento, alojamiento).
+- `img/dest-*.jpg`: fotos de "Qué hacer cerca" (por ahora solo `dest-playas`; las demás muestran un ícono hasta subir su foto).
 - `fotos/`: las fotos retocadas, para subirlas a cada cabaña desde el panel.
 
 ## Instalar

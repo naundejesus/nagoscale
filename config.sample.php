@@ -44,3 +44,18 @@ define('APP_URL', 'https://inmueblespordias.nagoscale.com');
 // assets/img/portada.webp (o .jpg / .png) si existe.
 // define('PORTADA_TITULO', 'Cabañas frente al mar');
 // define('PORTADA_TEXTO', 'Reserva directo, sin intermediarios.');
+// Título de la sección del video (assets/img/portada-video.mp4).
+// define('PORTADA_VIDEO_TITULO', 'Así se vive el destino');
+
+// --- Portada visual (opcional) ---
+// Con true, la raíz abre inicio.php (portada con buscador, tipos, destacados,
+// video y destinos) y el listado y la ficha usan la cabecera pública.
+// Imágenes opcionales en assets/img/: cat-cabana, cat-apartamento,
+// cat-alojamiento y dest-<nombre> (.webp, .jpg o .png).
+// define('PORTADA_VISUAL', true);
+// define('PORTADA_ETIQUETA', 'Destino · Región');
+// define('DESTINOS_CERCANOS', [
+//     ['nombre' => 'Playa principal', 'texto' => 'Descripción corta.', 'img' => 'dest-playa'],
+// ]);
+// Color de acento (sol del logo, detalles); por defecto dorado #F5B83D.
+// define('BRAND_ACCENT_COLOR', '#F2B705');

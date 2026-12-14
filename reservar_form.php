@@ -151,9 +151,13 @@ if ($apartamento['cocinas'] !== null) $metaPartes[] = $apartamento['cocinas'] . 
 <link rel="stylesheet" href="assets/css/style.css?v=<?= e(asset_version()) ?>">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <?php require __DIR__ . '/includes/brand_style.php'; ?>
+<?php if (portada_visual()): ?>
+<link rel="stylesheet" href="assets/css/publico.css?v=<?= e((string) (@filemtime(__DIR__ . '/assets/css/publico.css') ?: time())) ?>">
+<?= estilo_publico() ?>
+<?php endif; ?>
 </head>
-<body class="ne-body">
-<?php require __DIR__ . '/includes/ne_header.php'; ?>
+<body class="ne-body<?= portada_visual() ? ' pub-mixto' : '' ?>">
+<?php if (portada_visual()) { $pubSoloCabecera = true; $pubActual = $pubActualPagina ?? ''; require __DIR__ . '/includes/pub_header.php'; } else { require __DIR__ . '/includes/ne_header.php'; } ?>
 
 <div class="container">
 
@@ -524,4 +528,10 @@ if ($apartamento['cocinas'] !== null) $metaPartes[] = $apartamento['cocinas'] . 
   <?php endif; ?>
 </script>
 
+<?php if (portada_visual()): ?>
+<?php require __DIR__ . '/includes/pub_footer.php'; ?>
+</body>
+</html>
+<?php else: ?>
 <?php require __DIR__ . '/includes/ne_footer.php'; ?>
+<?php endif; ?>

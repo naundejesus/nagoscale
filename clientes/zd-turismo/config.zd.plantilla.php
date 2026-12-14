@@ -25,6 +25,14 @@ define('REGISTRO_ABIERTO', false);
 define('PORTADA_TITULO', 'Cabañas frente al mar en Coveñas');
 define('PORTADA_TEXTO', 'Despierta con el sonido del mar Caribe. Cabañas, apartamentos y alojamientos en Coveñas, reservando directo con nosotros.');
 define('PORTADA_VIDEO_TITULO', 'Así se vive Coveñas');
+define('PORTADA_VISUAL', true);
+define('PORTADA_ETIQUETA', 'Coveñas · Golfo de Morrosquillo');
+define('DESTINOS_CERCANOS', [
+    ['nombre' => 'Playas de Coveñas', 'texto' => 'Agua tranquila y arena clara, ideal para niños.', 'img' => 'dest-playas'],
+    ['nombre' => 'Islas de San Bernardo', 'texto' => 'Paseo en lancha a Múcura y Tintipán.', 'img' => 'dest-islas'],
+    ['nombre' => 'Ciénaga La Caimanera', 'texto' => 'Recorrido en canoa entre manglares.', 'img' => 'dest-manglar'],
+    ['nombre' => 'Santiago de Tolú', 'texto' => 'Malecón, bicitaxis y atardeceres.', 'img' => 'dest-tolu'],
+]);
 
 // Sin reparto 75/25 en el panel: todo es del mismo administrador
 define('SHOW_COMISION_SPLIT', false);

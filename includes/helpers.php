@@ -210,6 +210,92 @@ function brand_darken(string $hex, float $percent = 0.2): string
     return sprintf('#%02x%02x%02x', max(0, $r), max(0, $g), max(0, $b));
 }
 
+/** Mezcla un color #RRGGBB con blanco (peso 0..1 del blanco). */
+function color_mezclar_blanco(string $hex, float $blanco): string
+{
+    [$r, $g, $b] = color_rgb($hex);
+    $m = fn (int $c) => (int) round($c + (255 - $c) * $blanco);
+    return sprintf('#%02x%02x%02x', $m($r), $m($g), $m($b));
+}
+
+/** [r, g, b] de un color #RRGGBB o #RGB; negro si el valor no es válido. */
+function color_rgb(string $hex): array
+{
+    $hex = ltrim(trim($hex), '#');
+    if (strlen($hex) === 3) {
+        $hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+    }
+    if (strlen($hex) !== 6 || !ctype_xdigit($hex)) {
+        return [0, 0, 0];
+    }
+    return [hexdec(substr($hex, 0, 2)), hexdec(substr($hex, 2, 2)), hexdec(substr($hex, 4, 2))];
+}
+
+/** Variables de color de assets/css/publico.css calculadas desde BRAND_* (bloque <style>). */
+function estilo_publico(): string
+{
+    $hex = fn (string $c) => sprintf('#%02x%02x%02x', ...color_rgb($c));
+    $primario = $hex(brand_primary_color());
+    $oscuro = $hex(brand_dark_color());
+    $acento = $hex(defined('BRAND_ACCENT_COLOR') ? BRAND_ACCENT_COLOR : '#F5B83D');
+    $velo = $hex(brand_darken($oscuro, 0.35));
+    $vars = [
+        'azul' => $primario,
+        'azul-osc' => $hex(brand_darken($primario, 0.2)),
+        'azul-claro' => color_mezclar_blanco($primario, 0.9),
+        'azul-claro-hover' => color_mezclar_blanco($primario, 0.82),
+        'enlace' => $hex(brand_darken($primario, 0.12)),
+        'sol' => $acento,
+        'tinta' => $oscuro,
+        'hero-1' => $oscuro,
+        'hero-2' => $primario,
+        'hero-3' => color_mezclar_blanco($primario, 0.35),
+        'hero-etiqueta' => color_mezclar_blanco($acento, 0.35),
+        'media-1' => $primario,
+        'media-2' => color_mezclar_blanco($primario, 0.4),
+        'azul-rgb' => implode(', ', color_rgb($primario)),
+        'tinta-rgb' => implode(', ', color_rgb($oscuro)),
+        'velo-rgb' => implode(', ', color_rgb($velo)),
+    ];
+    $css = '';
+    foreach ($vars as $k => $v) {
+        $css .= '--' . $k . ': ' . $v . '; ';
+    }
+    return '<style>:root { ' . $css . "}</style>\n";
+}
+
+/** Imagen opcional assets/img/<nombre>.(webp|jpg|png); null si no existe. */
+function imagen_sitio(string $nombre): ?string
+{
+    if (!preg_match('/^[a-z0-9-]+$/', $nombre)) {
+        return null;
+    }
+    foreach (['webp', 'jpg', 'png'] as $ext) {
+        $ruta = __DIR__ . '/../assets/img/' . $nombre . '.' . $ext;
+        if (is_file($ruta)) {
+            return 'assets/img/' . $nombre . '.' . $ext . '?v=' . filemtime($ruta);
+        }
+    }
+    return null;
+}
+
+/** true = la portada es inicio.php (estilo HazMiViaje / Anfitrión). */
+function portada_visual(): bool
+{
+    return defined('PORTADA_VISUAL') && PORTADA_VISUAL;
+}
+
+/** WhatsApp público del administrador (primera cuenta), o null. */
+function whatsapp_sitio(PDO $pdo): ?string
+{
+    static $cache = false;
+    if ($cache === false) {
+        $num = $pdo->query('SELECT whatsapp FROM users WHERE whatsapp IS NOT NULL AND whatsapp <> \'\' ORDER BY id ASC LIMIT 1')->fetchColumn();
+        $cache = $num ? (string) $num : null;
+    }
+    return $cache;
+}
+
 function whatsapp_link(string $numero, string $mensaje = ''): string
 {
     $digitos = preg_replace('/\D+/', '', $numero) ?? '';
